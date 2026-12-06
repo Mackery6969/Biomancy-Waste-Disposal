@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:empty", "weight": 4 },
+        { "type": "minecraft:item", "name": "minecraft:bone_meal", "weight": 4,
+          "functions": [ { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } } ] },
+        { "type": "minecraft:item", "name": "biomancy:bone_fragments", "weight": 2 },
+        { "type": "minecraft:item", "name": "biomancy:bile", "weight": 1 }
+      ]
+    }
+  ]
+}

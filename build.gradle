@@ -116,6 +116,12 @@ configurations {
 }
 
 dependencies {
+    // Biomancy is NOT needed at compile time: the addon hooks into it with string-targeted mixins
+    // (see BiomancyMachineMixin), so CI can build without the port's jar.
+    // To test in a dev run, drop the Biomancy port jar and its runtime deps (GeckoLib, Modonomicon)
+    // into ./libs and they will be picked up here.
+    localRuntime fileTree(dir: 'libs', include: '*.jar')
+
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
@@ -151,6 +157,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
+            biomancy_version_range : biomancy_version_range,
     ]
     inputs.properties replaceProperties
     expand replaceProperties
