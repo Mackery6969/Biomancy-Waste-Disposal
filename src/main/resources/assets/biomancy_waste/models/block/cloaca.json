@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "biomancy_waste:block/cloaca_top",
+    "side": "biomancy_waste:block/cloaca_side",
+    "bottom": "biomancy_waste:block/cloaca_bottom"
+  }
+}

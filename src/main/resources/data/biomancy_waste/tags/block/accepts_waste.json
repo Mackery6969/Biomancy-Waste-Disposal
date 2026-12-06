@@ -1,0 +1,11 @@
+{
+  "values": [
+    "biomancy_waste:cloaca",
+    "minecraft:chest",
+    "minecraft:trapped_chest",
+    "minecraft:barrel",
+    "minecraft:hopper",
+    { "id": "biomancy:storage_sac", "required": false },
+    { "id": "biomancy:fleshkin_chest", "required": false }
+  ]
+}

@@ -1,25 +1,39 @@
+# Biomancy: Waste Disposal
 
-Installation information
-=======
+An addon for [Mackery6969's NeoForge 1.21.1 port of Biomancy](https://github.com/Mackery6969/Biomancy).
+Living machines eat, so living machines excrete: every craft leaves organic waste behind, and you have to deal with it.
 
-This template repository can be directly cloned to get you started with a new
-mod. Simply create a new repository cloned from this one, by following the
-instructions provided by [GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
+## How it works
 
-Once you have your clone, simply open the repository in the IDE of your choice. The usual recommendation for an IDE is either IntelliJ IDEA or Eclipse.
+- **Waste production:** each finished craft in a **Decomposer**, **Digester** or **Bio-Lab** adds waste units to the machine:
+  `(baseWastePerCraft + nutrientsBurned × wastePerNutrient) × machineMultiplier`.
+- **Ejection:** at regular intervals, a machine pushes its waste as **Organic Waste** items into any adjacent block tagged
+  `#biomancy_waste:accepts_waste` (by default the Cloaca, chests, barrels, hoppers, Storage Sacs and Fleshkin Chests).
+- **Clogging:** a machine holding `maxStoredWaste` or more stops crafting and oozes sludge particles until the waste is drained.
+  If `spillWhenClogged` is on, it dumps the waste on the ground and keeps working.
+- **Cloaca:** a fleshy disposal block. It accepts Organic Waste (from machines, hoppers or by hand), digests one item every
+  `digestTime` ticks and drops byproducts (bone meal, bone fragments, bile) into the container below it, or onto the ground.
+  You can't pull waste back out of it. Comparators read how full it is.
+- **Inspecting a machine:** sneak and right-click it with an empty hand.
+- Organic Waste also works in a composter, and the Decomposer can break it down.
 
-If at any point you are missing libraries in your IDE, or you've run into problems you can
-run `gradlew --refresh-dependencies` to refresh the local cache. `gradlew clean` to reset everything 
-{this does not affect your code} and then start the process again.
+All numbers live in the server config (`serverconfig/biomancy_waste-server.toml`). The block tag, the byproduct loot table
+(`biomancy_waste:gameplay/cloaca_digestion`) and the recipes can be changed with a datapack.
 
-Mapping Names:
-============
-By default, the MDK is configured to use the official mapping names from Mojang for methods and fields 
-in the Minecraft codebase. These names are covered by a specific license. All modders should be aware of this
-license. For the latest license text, refer to the mapping file itself, or the reference copy here:
-https://github.com/NeoForged/NeoForm/blob/main/Mojang.md
+## Building and testing
 
-Additional Resources: 
-==========
-Community Documentation: https://docs.neoforged.net/  
-NeoForged Discord: https://discord.neoforged.net/
+The addon hooks Biomancy through string-targeted mixins (`BiomancyMachineMixin`), so it **compiles without Biomancy**:
+
+```bash
+./gradlew build
+```
+
+To run it, or to run the GameTests against the real machines, put the Biomancy port jar and GeckoLib into `./libs`
+(this folder is git-ignored):
+
+```bash
+./gradlew runGameTestServer
+```
+
+If a Biomancy update renames `MachineBlockEntity#serverTick`, `doesRecipeResultFitIntoOutputInv` or `FuelHandler#addFuelAmount`,
+the mixin will fail at startup. Update the targets in `BiomancyMachineMixin` when that happens.

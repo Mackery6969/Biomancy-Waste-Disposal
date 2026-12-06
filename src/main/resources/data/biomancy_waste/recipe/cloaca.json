@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FFF",
+    "FOF",
+    "FBF"
+  ],
+  "key": {
+    "F": { "item": "biomancy:flesh" },
+    "O": { "item": "biomancy:primal_orifice" },
+    "B": { "item": "biomancy:bile" }
+  },
+  "result": { "id": "biomancy_waste:cloaca", "count": 1 }
+}
