@@ -4,7 +4,10 @@
   "package": "com.mackery6969.biomancywaste.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "BiomancyMachineMixin"
+    "BiomancyMachineMixin",
+    "BioForgeBlockEntityMixin",
+    "BioForgeMenuMixin",
+    "MachineFluidHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -4,9 +4,6 @@ import com.mackery6969.biomancywaste.ModRegistry;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -20,10 +17,11 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.fluids.FluidUtil;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A fleshy disposal block. Biomancy machines push Organic Waste into it; it slowly digests the waste
+ * A fleshy disposal block. Sludge is pumped or poured into it; it slowly digests the sludge
  * and excretes byproducts (loot table {@code biomancy_waste:gameplay/cloaca_digestion}) below itself.
  */
 public class CloacaBlock extends BaseEntityBlock {
@@ -53,37 +51,22 @@ public class CloacaBlock extends BaseEntityBlock {
 		return level.isClientSide ? null : createTickerHelper(type, ModRegistry.CLOACA_BLOCK_ENTITY.get(), CloacaBlockEntity::serverTick);
 	}
 
-	/** Feed waste by hand. */
+	/** Buckets of sludge (or any fluid container item) can be emptied into it. */
 	@Override
 	protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-		if (!stack.is(ModRegistry.DIGESTIBLE_WASTE)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-		if (!(level.getBlockEntity(pos) instanceof CloacaBlockEntity cloaca)) return ItemInteractionResult.FAIL;
-
-		if (!level.isClientSide) {
-			ItemStack remainder = cloaca.getExternalItemHandler().insertItem(0, stack.copy(), false);
-			if (remainder.getCount() == stack.getCount()) return ItemInteractionResult.FAIL;
-			if (!player.getAbilities().instabuild) player.setItemInHand(hand, remainder);
-			level.playSound(null, pos, SoundEvents.GENERIC_EAT, SoundSource.BLOCKS, 0.8f, 0.7f);
+		if (FluidUtil.interactWithFluidHandler(player, hand, level, pos, hit.getDirection())) {
+			return ItemInteractionResult.sidedSuccess(level.isClientSide);
 		}
-		return ItemInteractionResult.sidedSuccess(level.isClientSide);
+		return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 	}
 
 	/** Empty hand: report how full it is. */
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!level.isClientSide && level.getBlockEntity(pos) instanceof CloacaBlockEntity cloaca) {
-			ItemStack stored = cloaca.getStored();
-			player.displayClientMessage(Component.translatable("message.biomancy_waste.cloaca.contents", stored.getCount(), stored.getMaxStackSize()), true);
+			player.displayClientMessage(Component.translatable("message.biomancy_waste.cloaca.contents", cloaca.getStoredAmount(), cloaca.getCapacity()), true);
 		}
 		return InteractionResult.sidedSuccess(level.isClientSide);
-	}
-
-	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-		if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof CloacaBlockEntity cloaca) {
-			Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), cloaca.getStored().copy());
-		}
-		super.onRemove(state, level, pos, newState, movedByPiston);
 	}
 
 	@Override
@@ -94,9 +77,8 @@ public class CloacaBlock extends BaseEntityBlock {
 	@Override
 	protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
 		if (level.getBlockEntity(pos) instanceof CloacaBlockEntity cloaca) {
-			ItemStack stored = cloaca.getStored();
-			if (stored.isEmpty()) return 0;
-			return 1 + Math.round(14f * stored.getCount() / stored.getMaxStackSize());
+			if (cloaca.getStoredAmount() <= 0) return 0;
+			return 1 + Math.round(14f * cloaca.getStoredAmount() / cloaca.getCapacity());
 		}
 		return 0;
 	}

@@ -33,9 +33,9 @@ public final class WasteInspection {
 		if (event.getLevel().isClientSide) return;
 
 		int stored = WasteStorage.get(blockEntity);
-		int max = WasteConfig.MAX_STORED_WASTE.getAsInt();
-		Component message = WasteStorage.isClogged(blockEntity)
-				? Component.translatable("message.biomancy_waste.machine.clogged", stored, max).withStyle(ChatFormatting.RED)
+		int max = WasteStorage.capacity();
+		Component message = WasteStorage.isFull(blockEntity)
+				? Component.translatable("message.biomancy_waste.machine.full", stored, max).withStyle(ChatFormatting.RED)
 				: Component.translatable("message.biomancy_waste.machine.waste", stored, max);
 		player.displayClientMessage(message, true);
 	}

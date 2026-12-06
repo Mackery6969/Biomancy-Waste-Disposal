@@ -23,45 +23,45 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 public class CloacaBlockEntity extends BlockEntity {
 	public static final ResourceKey<LootTable> DIGESTION_LOOT = ResourceKey.create(Registries.LOOT_TABLE, BiomancyWaste.id("gameplay/cloaca_digestion"));
 
-	private final ItemStackHandler inventory = new ItemStackHandler(1) {
+	private final FluidTank tank = new FluidTank(8000, stack -> stack.is(ModRegistry.SLUDGE.get())) {
 		@Override
-		public boolean isItemValid(int slot, ItemStack stack) {
-			return stack.is(ModRegistry.DIGESTIBLE_WASTE);
-		}
-
-		@Override
-		protected void onContentsChanged(int slot) {
+		protected void onContentsChanged() {
 			setChanged();
 			if (level != null && !level.isClientSide) level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
 		}
 	};
 
-	/** What hoppers, pipes and machines see: insert only, so nothing can pull the waste back out. */
-	private final IItemHandler externalHandler = new IItemHandler() {
+	/** What pipes, pumps and buckets see: fill only, nothing can pull the sludge back out. */
+	private final IFluidHandler externalHandler = new IFluidHandler() {
 		@Override
-		public int getSlots() {return inventory.getSlots();}
+		public int getTanks() {return 1;}
 
 		@Override
-		public ItemStack getStackInSlot(int slot) {return inventory.getStackInSlot(slot);}
+		public FluidStack getFluidInTank(int t) {return tank.getFluid();}
 
 		@Override
-		public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {return inventory.insertItem(slot, stack, simulate);}
+		public int getTankCapacity(int t) {return tank.getCapacity();}
 
 		@Override
-		public ItemStack extractItem(int slot, int amount, boolean simulate) {return ItemStack.EMPTY;}
+		public boolean isFluidValid(int t, FluidStack stack) {return tank.isFluidValid(stack);}
 
 		@Override
-		public int getSlotLimit(int slot) {return inventory.getSlotLimit(slot);}
+		public int fill(FluidStack resource, FluidAction action) {return tank.fill(resource, action);}
 
 		@Override
-		public boolean isItemValid(int slot, ItemStack stack) {return inventory.isItemValid(slot, stack);}
+		public FluidStack drain(FluidStack resource, FluidAction action) {return FluidStack.EMPTY;}
+
+		@Override
+		public FluidStack drain(int maxDrain, FluidAction action) {return FluidStack.EMPTY;}
 	};
 
 	private int digestProgress;
@@ -70,16 +70,24 @@ public class CloacaBlockEntity extends BlockEntity {
 		super(ModRegistry.CLOACA_BLOCK_ENTITY.get(), pos, state);
 	}
 
-	public IItemHandler getExternalItemHandler() {
+	public IFluidHandler getExternalFluidHandler() {
 		return externalHandler;
 	}
 
-	public ItemStack getStored() {
-		return inventory.getStackInSlot(0);
+	public int getStoredAmount() {
+		return tank.getFluidAmount();
+	}
+
+	public int getCapacity() {
+		return tank.getCapacity();
 	}
 
 	public static void serverTick(Level level, BlockPos pos, BlockState state, CloacaBlockEntity cloaca) {
-		if (cloaca.getStored().isEmpty()) {
+		// server config isn't available client-side, so the capacity is applied here rather than in the constructor
+		int capacity = WasteConfig.CLOACA_CAPACITY.getAsInt();
+		if (cloaca.tank.getCapacity() != capacity) cloaca.tank.setCapacity(capacity);
+
+		if (cloaca.tank.isEmpty()) {
 			if (cloaca.digestProgress != 0) {
 				cloaca.digestProgress = 0;
 				cloaca.setChanged();
@@ -90,7 +98,7 @@ public class CloacaBlockEntity extends BlockEntity {
 		cloaca.digestProgress++;
 		if (cloaca.digestProgress >= WasteConfig.CLOACA_DIGEST_TIME.getAsInt()) {
 			cloaca.digestProgress = 0;
-			cloaca.inventory.extractItem(0, 1, false);
+			cloaca.tank.drain(WasteConfig.CLOACA_DIGEST_AMOUNT.getAsInt(), IFluidHandler.FluidAction.EXECUTE);
 			cloaca.excreteByproducts((ServerLevel) level, pos);
 		}
 		cloaca.setChanged();
@@ -114,14 +122,14 @@ public class CloacaBlockEntity extends BlockEntity {
 	@Override
 	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
-		tag.put("Inventory", inventory.serializeNBT(registries));
+		tag.put("Tank", tank.writeToNBT(registries, new CompoundTag()));
 		tag.putInt("DigestProgress", digestProgress);
 	}
 
 	@Override
 	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
-		inventory.deserializeNBT(registries, tag.getCompound("Inventory"));
+		tank.readFromNBT(registries, tag.getCompound("Tank"));
 		digestProgress = tag.getInt("DigestProgress");
 	}
 }

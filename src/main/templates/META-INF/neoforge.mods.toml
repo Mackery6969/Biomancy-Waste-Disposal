@@ -10,8 +10,8 @@ displayName="${mod_name}"
 displayURL="https://github.com/Mackery6969/Biomancy-Waste-Disposal"
 authors="Mackery6969"
 description='''
-An addon for the Biomancy port: living machines produce organic waste as they work.
-Pipe it away into a Cloaca (or a chest), or let it build up until the machine clogs.
+An addon for the Biomancy port: living machines produce corrosive sludge as they work.
+Pump it away into a Cloaca, or let it leak and rot the land around your lab.
 '''
 
 [[mixins]]
